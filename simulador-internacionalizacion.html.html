@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador de Cotización Internacional e Incoterms 2020 — ADEX Instituto</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            adex: {
+              dark: '#002D6B',
+              navy: '#00449E',
+              blue: '#0072CE',
+              light: '#EBF4FF',
+              green: '#00C48C',
+              greenDark: '#009E71',
+              surface: '#F8FAFC',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #F8FAFC;
+      color: #0F172A;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: #CBD5E1;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #00449E;
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 2px 6px rgba(0, 68, 158, 0.35);
+      cursor: pointer;
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      background: #0072CE;
+      transform: scale(1.12);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #00449E;
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 2px 6px rgba(0, 68, 158, 0.35);
+      cursor: pointer;
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+
+    @keyframes pulseShock {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.72; }
+    }
+
+    .shock-active {
+      animation: pulseShock 2s infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased">
+
+  <!-- Notificación flotante (sin alert) -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300 translate-y-2 opacity-0">
+    <div class="bg-slate-900 text-white px-5 py-3.5 rounded-2xl shadow-xl flex items-center gap-3 border border-slate-700">
+      <span class="w-2.5 h-2.5 rounded-full bg-adex-green"></span>
+      <p id="toastMessage" class="text-sm font-medium">Cotización actualizada</p>
+    </div>
+  </div>
+
+  <!-- Encabezado Institucional ADEX -->
+  <header class="bg-gradient-to-r from-adex-dark via-adex-navy to-adex-blue text-white shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div class="flex items-start sm:items-center gap-3.5">
+          <div class="bg-white text-adex-navy font-extrabold tracking-tight px-3.5 py-2.5 rounded-xl shadow-sm flex items-center gap-2 shrink-0">
+            <span class="text-xl sm:text-2xl leading-none">ADEX</span>
+            <span class="h-5 w-0.5 bg-adex-blue/40"></span>
+            <span class="text-[11px] sm:text-xs font-bold tracking-widest text-adex-blue uppercase">Instituto</span>
+          </div>
+          <div>
+            <span class="inline-block text-[11px] font-semibold uppercase tracking-wider bg-white/15 px-3 py-0.5 rounded-full text-blue-100">
+              ADEX Instituto · Internacionalización de Empresas · Sesión 13
+            </span>
+            <h1 class="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight mt-1.5 leading-tight">
+              Simulador de Cotización Internacional e Incoterms 2020
+            </h1>
+            <p class="text-xs sm:text-sm text-blue-100/90 mt-1 max-w-2xl">
+              Calcula precios por embarque en EXW, FOB, CIF y DDP, evalúa contingencias logísticas y prepara tu oferta comercial para importadores.
+            </p>
+          </div>
+        </div>
+
+        <div class="self-start md:self-center shrink-0">
+          <span id="headerScenarioBadge" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold bg-white/15 text-white border border-white/25">
+            <span class="w-2 h-2 rounded-full bg-adex-green"></span>
+            Cotización Base Activa
+          </span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Contenido Principal -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 space-y-6">
+
+    <!-- 1. Ficha de la Operación Exportadora -->
+    <section class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div>
+          <label for="expCompany" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+            Empresa Exportadora / Equipo
+          </label>
+          <input
+            id="expCompany"
+            type="text"
+            value="AgroAndes Export S.A.C."
+            placeholder="Nombre de tu empresa"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-adex-blue"
+          />
+        </div>
+
+        <div>
+          <label for="expProduct" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+            Producto Exportable
+          </label>
+          <input
+            id="expProduct"
+            type="text"
+            value="Cacao Fino de Aroma (Sacos 50kg)"
+            placeholder="Producto y presentación"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-adex-blue"
+          />
+        </div>
+
+        <div>
+          <label for="expMarket" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+            Mercado / Ciudad Destino
+          </label>
+          <input
+            id="expMarket"
+            type="text"
+            value="Hamburgo, Alemania"
+            placeholder="Ej. Róterdam, Miami, Madrid"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-adex-blue"
+          />
+        </div>
+
+        <div>
+          <label for="expImporter" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+            Importador Potencial
+          </label>
+          <input
+            id="expImporter"
+            type="text"
+            value="EuroCacao Handels GmbH"
+            placeholder="Empresa compradora en destino"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-adex-blue"
+          />
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Simulador de Contingencias Comerciales y Logísticas -->
+    <section class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm sm:text-base font-extrabold text-adex-navy flex items-center gap-2">
+            <svg class="w-5 h-5 text-amber-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+            Simulador de Contingencias Logísticas y Negociación
+          </h2>
+          <p class="text-xs text-slate-500 mt-0.5">
+            Evalúa cómo reaccionan tus márgenes y qué Incoterm te conviene ofrecer ante cambios imprevistos.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onclick="saveCurrentAsBase()"
+          class="text-xs font-bold text-adex-blue hover:text-adex-navy bg-adex-light px-3 py-1.5 rounded-xl transition self-start sm:self-center cursor-pointer"
+        >
+          Fijar valores actuales como Base
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+        <button
+          type="button"
+          onclick="triggerShock('base')"
+          class="px-3.5 py-3 rounded-xl text-xs font-bold bg-adex-navy text-white shadow-sm transition flex items-center justify-center gap-2 cursor-pointer"
+        >
+          <span>↺ Cotización Base</span>
+        </button>
+
+        <button
+          type="button"
+          onclick="triggerShock('freight30')"
+          class="px-3.5 py-3 rounded-xl text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition flex items-center justify-center gap-2 cursor-pointer"
+        >
+          <span>🚢 Flete marítimo +30%</span>
+        </button>
+
+        <button
+          type="button"
+          onclick="triggerShock('discount8')"
+          class="px-3.5 py-3 rounded-xl text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition flex items-center justify-center gap-2 cursor-pointer"
+        >
+          <span>🤝 Importador pide -8% en CIF</span>
+        </button>
+
+        <button
+          type="button"
+          onclick="triggerShock('origin800')"
+          class="px-3.5 py-3 rounded-xl text-xs font-bold bg-orange-50 hover:bg-orange-100 text-orange-800 border border-orange-200 transition flex items-center justify-center gap-2 cursor-pointer"
+        >
+          <span>🛃 Sobrecosto origen +$800</span>
+        </button>
+      </div>
+
+      <!-- Alerta dinámica de contingencia -->
+      <div id="shockAlertBox" class="hidden rounded-2xl p-4 bg-rose-50 border-2 border-rose-200 text-rose-950 space-y-1">
+        <span id="shockAlertTitle" class="text-xs font-extrabold uppercase tracking-wider text-rose-700 block">
+          Contingencia en Curso
+        </span>
+        <p id="shockAlertDesc" class="text-xs sm:text-sm font-semibold text-slate-800"></p>
+      </div>
+    </section>
+
+    <!-- 3. Grid Principal: Costos de Exportación (Izquierda) + Incoterms y Check-list (Derecha) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- Columna Costos de Embarque (5 columnas) -->
+      <section class="lg:col-span-5 bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-5 h-fit">
+        <div class="border-b border-slate-100 pb-3">
+          <h2 class="text-base font-extrabold text-adex-navy">Estructura de Costos de Exportación (USD)</h2>
+          <p class="text-xs text-slate-500">Ajusta volúmenes, costos logísticos y margen objetivo.</p>
+        </div>
+
+        <!-- 1. Cantidad por embarque -->
+        <div class="space-y-1.5">
+          <div class="flex justify-between items-center gap-2">
+            <label for="qtyInput" class="text-xs font-semibold text-slate-700">Cantidad por embarque (unidades)</label>
+            <div class="flex items-center gap-1 shrink-0">
+              <input id="qtyInput" type="number" min="10" max="50000" step="10" value="400" oninput="syncIntl('qty', this.value)" class="w-24 px-2.5 py-1 text-right text-sm font-bold text-adex-navy border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-adex-blue" />
+              <span class="text-xs font-medium text-slate-500">unid.</span>
+            </div>
+          </div>
+          <input id="qtyRange" type="range" min="50" max="5000" step="50" value="400" oninput="syncIntl('qty', this.value)" />
+        </div>
+
+        <!-- 2. Costo unitario producción + envase/embalaje -->
+        <div class="space-y-1.5">
+          <div class="flex justify-between items-center gap-2">
+            <label for="unitCostInput" class="text-xs font-semibold text-slate-700">Costo unitario prod. + envase/embalaje</label>
+            <div class="flex items-center gap-1 shrink-0">
+              <span class="text-xs font-bold text-slate-400">$</span>
+              <input id="unitCostInput" type="number" min="1" max="5000" step="0.5" value="85" oninput="syncIntl('unitCost', this.value)" class="w-24 px-2.5 py-1 text-right text-sm font-bold text-slate-800 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-adex-blue" />
+            </div>
+          </div>
+          <input id="unitCostRange" type="range" min="5" max="500" step="5" value="85" oninput="syncIntl('unitCost', this.value)" />
+        </div>
+
+        <!-- 3. Margen de ganancia objetivo (%) -->
+        <div class="space-y-1.5">
+          <div class="flex justify-between items-center gap-2">
+            <label for="marginInput" class="text-xs font-semibold text-slate-700">Margen de ganancia objetivo (%)</label>
+            <div class="flex items-center gap-1 shrink-0">
+              <input id="marginInput" type="number" min="0" max="150" step="1" value="25" oninput="syncIntl('margin', this.value)" class="w-20 px-2.5 py-1 text-right text-sm font-bold text-adex-greenDark border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-adex-blue" />
+              <span class="text-xs font-bold text-slate-500">%</span>
+            </div>
+          </div>
+          <input id="marginRange" type="range" min="5" max="80" step="1" value="25" oninput="syncIntl('margin', this.value)" />
+        </div>
+
+        <!-- 4. Logística interna + aduana y puerto origen -->
+        <div class="space-y-1.5">
+          <div class="flex justify-between items-center gap-2">
+            <label for="originInput" class="text-xs font-semibold text-slate-700">Logística interna + aduana/puerto origen</label>
+            <div class="flex items-center gap-1 shrink-0">
+              <span class="text-xs font-bold text-slate-400">$</span>
+              <input id="originInput" type="number" min="0" max="50000" step="50" value="1450" oninput="syncIntl('origin', this.value)" class="w-24 px-2.5 py-1 text-right text-sm font-bold text-slate-800 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-adex-blue" />
+            </div>
+          </div>
+          <input id="originRange" type="range" min="200" max="8000" step="50" value="1450" oninput="syncIntl('origin', this.value)" />
+        </div>
+
+        <!-- 5. Flete internacional -->
+        <div class="space-y-1.5">
+          <div class="flex justify-between items-center gap-2">
+            <label for="freightInput" class="text-xs font-semibold text-slate-700">Flete internacional (marítimo/aéreo)</label>
+            <div class="flex items-center gap-1 shrink-0">
+              <span class="text-xs font-bold text-slate-400">$</span>
+              <input id="freightInput" type="number" min="0" max="50000" step="50" value="2800" oninput="syncIntl('freight', this.value)" class="w-24 px-2.5 py-1 text-right text-sm font-bold text-slate-800 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-adex-blue" />
+            </div>
+          </div>
+          <input id="freightRange" type="range" min="300" max="15000" step="100" value="2800" oninput="syncIntl('freight', this.value)" />
+        </div>
+
+        <!-- 6. Seguro internacional (%) -->
+        <div class="space-y-1.5">
+          <div class="flex justify-between items-center gap-2">
+            <label for="insuranceInput" class="text-xs font-semibold text-slate-700">Seguro internacional (% sobre CFR)</label>
+            <div class="flex items-center gap-1 shrink-0">
+              <input id="insuranceInput" type="number" min="0" max="15" step="0.1" value="1.2" oninput="syncIntl('insurance', this.value)" class="w-20 px-2.5 py-1 text-right text-sm font-bold text-slate-800 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-adex-blue" />
+              <span class="text-xs font-bold text-slate-500">%</span>
+            </div>
+          </div>
+          <input id="insuranceRange" type="range" min="0.2" max="5" step="0.1" value="1.2" oninput="syncIntl('insurance', this.value)" />
+        </div>
+
+        <!-- 7. Aranceles y gastos en destino (DDP) -->
+        <div class="space-y-1.5">
+          <div class="flex justify-between items-center gap-2">
+            <label for="destInput" class="text-xs font-semibold text-slate-700">Aranceles + desaduanaje destino (DDP)</label>
+            <div class="flex items-center gap-1 shrink-0">
+              <span class="text-xs font-bold text-slate-400">$</span>
+              <input id="destInput" type="number" min="0" max="100000" step="100" value="3200" oninput="syncIntl('dest', this.value)" class="w-24 px-2.5 py-1 text-right text-sm font-bold text-slate-800 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-adex-blue" />
+            </div>
+          </div>
+          <input id="destRange" type="range" min="0" max="15000" step="100" value="3200" oninput="syncIntl('dest', this.value)" />
+        </div>
+      </section>
+
+      <!-- Columna Tarjetas Incoterms + Tabla + Check-list Negociación (7 columnas) -->
+      <div class="lg:col-span-7 space-y-6">
+
+        <!-- Tarjetas de 4 Incoterms 2020 -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <!-- EXW -->
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 hover:border-adex-blue transition">
+            <div class="flex items-center justify-between">
+              <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-slate-100 text-slate-800">EXW · En Fábrica</span>
+              <span class="text-[11px] font-semibold text-slate-400">Riesgo mínimo exportador</span>
+            </div>
+            <div class="mt-3 flex items-baseline justify-between">
+              <div>
+                <span class="text-[11px] text-slate-500 block">Total Embarque</span>
+                <span id="exwTotal" class="text-xl sm:text-2xl font-extrabold text-slate-900">$42,500</span>
+              </div>
+              <div class="text-right">
+                <span class="text-[11px] text-slate-500 block">Precio Unitario</span>
+                <span id="exwUnit" class="text-base font-bold text-adex-navy">$106.25</span>
+              </div>
+            </div>
+            <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs">
+              <span class="text-slate-500">Utilidad Neta: <strong id="exwProfit" class="text-emerald-700">$8,500</strong></span>
+              <span id="exwMarginBadge" class="px-2 py-0.5 rounded-full font-bold bg-emerald-50 text-emerald-700">20.0% rent.</span>
+            </div>
+          </div>
+
+          <!-- FOB -->
+          <div class="bg-white rounded-2xl p-4 shadow-sm border-2 border-adex-blue/60 hover:border-adex-navy transition">
+            <div class="flex items-center justify-between">
+              <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-adex-light text-adex-navy">FOB · Puerto Origen</span>
+              <span class="text-[11px] font-semibold text-adex-blue">Estándar exportación</span>
+            </div>
+            <div class="mt-3 flex items-baseline justify-between">
+              <div>
+                <span class="text-[11px] text-slate-500 block">Total Embarque</span>
+                <span id="fobTotal" class="text-xl sm:text-2xl font-extrabold text-slate-900">$43,950</span>
+              </div>
+              <div class="text-right">
+                <span class="text-[11px] text-slate-500 block">Precio Unitario</span>
+                <span id="fobUnit" class="text-base font-bold text-adex-navy">$109.88</span>
+              </div>
+            </div>
+            <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs">
+              <span class="text-slate-500">Utilidad Neta: <strong id="fobProfit" class="text-emerald-700">$8,500</strong></span>
+              <span id="fobMarginBadge" class="px-2 py-0.5 rounded-full font-bold bg-emerald-50 text-emerald-700">19.3% rent.</span>
+            </div>
+          </div>
+
+          <!-- CIF -->
+          <div class="bg-white rounded-2xl p-4 shadow-sm border-2 border-adex-green/70 hover:border-adex-greenDark transition">
+            <div class="flex items-center justify-between">
+              <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-emerald-50 text-adex-greenDark">CIF · Puerto Destino</span>
+              <span id="cifDiscountTag" class="text-[11px] font-semibold text-emerald-700">Incluye flete + seguro</span>
+            </div>
+            <div class="mt-3 flex items-baseline justify-between">
+              <div>
+                <span class="text-[11px] text-slate-500 block">Total Embarque</span>
+                <span id="cifTotal" class="text-xl sm:text-2xl font-extrabold text-slate-900">$47,311</span>
+              </div>
+              <div class="text-right">
+                <span class="text-[11px] text-slate-500 block">Precio Unitario</span>
+                <span id="cifUnit" class="text-base font-bold text-adex-navy">$118.28</span>
+              </div>
+            </div>
+            <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs">
+              <span class="text-slate-500">Utilidad Neta: <strong id="cifProfit" class="text-emerald-700">$8,500</strong></span>
+              <span id="cifMarginBadge" class="px-2 py-0.5 rounded-full font-bold bg-emerald-50 text-emerald-700">18.0% rent.</span>
+            </div>
+          </div>
+
+          <!-- DDP -->
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 hover:border-adex-blue transition">
+            <div class="flex items-center justify-between">
+              <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-indigo-50 text-indigo-800">DDP · Almacén Destino</span>
+              <span class="text-[11px] font-semibold text-slate-400">Máxima responsabilidad</span>
+            </div>
+            <div class="mt-3 flex items-baseline justify-between">
+              <div>
+                <span class="text-[11px] text-slate-500 block">Total Embarque</span>
+                <span id="ddpTotal" class="text-xl sm:text-2xl font-extrabold text-slate-900">$50,511</span>
+              </div>
+              <div class="text-right">
+                <span class="text-[11px] text-slate-500 block">Precio Unitario</span>
+                <span id="ddpUnit" class="text-base font-bold text-adex-navy">$126.28</span>
+              </div>
+            </div>
+            <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs">
+              <span class="text-slate-500">Utilidad Neta: <strong id="ddpProfit" class="text-emerald-700">$8,500</strong></span>
+              <span id="ddpMarginBadge" class="px-2 py-0.5 rounded-full font-bold bg-emerald-50 text-emerald-700">16.8% rent.</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Tabla Comparativa Consolidada -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+          <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-adex-navy">Matriz Comparativa de Cotización (Incoterms 2020)</h3>
+            <span class="text-[11px] text-slate-500">Montos en USD</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="border-b border-slate-200 text-slate-500 bg-white">
+                  <th class="py-2.5 px-4 font-semibold">Incoterm</th>
+                  <th class="py-2.5 px-4 font-semibold text-right">Costo Total</th>
+                  <th class="py-2.5 px-4 font-semibold text-right">Cotización Total</th>
+                  <th class="py-2.5 px-4 font-semibold text-right">Unitario</th>
+                  <th class="py-2.5 px-4 font-semibold text-right">Rentabilidad</th>
+                </tr>
+              </thead>
+              <tbody id="incotermTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Check-list de Negociación y Plan a 60 Días -->
+        <section class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base font-extrabold text-adex-navy">Check-list de Negociación y Contingencia (Plan 60 Días)</h3>
+              <p class="text-xs text-slate-500">Define las condiciones comerciales finales para presentar al importador.</p>
+            </div>
+            <span class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-blue-50 text-adex-navy border border-blue-200 self-start">
+              Propuesta Comercial
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label for="chosenIncoterm" class="block text-xs font-semibold text-slate-600 mb-1">Incoterm Elegido</label>
+              <select
+                id="chosenIncoterm"
+                class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold text-adex-navy bg-white focus:outline-none focus:ring-2 focus:ring-adex-blue"
+              >
+                <option value="EXW">EXW (En Fábrica)</option>
+                <option value="FOB" selected>FOB (Puerto Origen)</option>
+                <option value="CIF">CIF (Puerto Destino)</option>
+                <option value="DDP">DDP (Almacén Destino)</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="minMaxVol" class="block text-xs font-semibold text-slate-600 mb-1">Volumen Mín. / Máx. Embarque</label>
+              <input
+                id="minMaxVol"
+                type="text"
+                placeholder="Ej. Mín. 300 / Máx. 800 sacos"
+                class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-adex-blue"
+              />
+            </div>
+
+            <div>
+              <label for="paymentTerm" class="block text-xs font-semibold text-slate-600 mb-1">Forma de Pago Acordada</label>
+              <select
+                id="paymentTerm"
+                class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-adex-blue"
+              >
+                <option value="50% adelanto / 50% contra BL">50% adelanto / 50% contra BL</option>
+                <option value="Carta de Crédito Irrevocable (L/C)">Carta de Crédito Irrevocable (L/C)</option>
+                <option value="30% orden / 70% previo embarque">30% orden / 70% previo embarque</option>
+                <option value="Cobranza Documentaria (D/P)">Cobranza Documentaria (D/P)</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label for="contingencyPlan" class="block text-xs font-semibold text-slate-600 mb-1">
+              Acción de Contingencia a 60 días (Respuesta ante alza de flete, aduana o contraoferta)
+            </label>
+            <textarea
+              id="contingencyPlan"
+              rows="3"
+              placeholder="Ej. Si el flete internacional sube más de 20%, cerramos cotización en FOB Callao trasladando el flete al importador, o consolidamos carga a 600 unidades para diluir costos fijos en origen..."
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-adex-blue"
+            ></textarea>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3 pt-1">
+            <button
+              type="button"
+              onclick="copyIntlSummary()"
+              class="px-4 py-2.5 rounded-xl bg-adex-navy hover:bg-adex-blue text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center gap-2 cursor-pointer"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+              </svg>
+              <span>Copiar Cotización y Check-list</span>
+            </button>
+
+            <button
+              type="button"
+              onclick="downloadIntlTxt()"
+              class="px-4 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-adex-greenDark border border-emerald-200 text-xs sm:text-sm font-bold transition flex items-center gap-2 cursor-pointer"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              <span>Descargar Propuesta (.txt)</span>
+            </button>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- Pie de página limpio -->
+  <footer class="bg-white border-t border-slate-200 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <p><strong class="text-adex-navy">ADEX Instituto</strong> · Internacionalización de Empresas · Sesión 13</p>
+      <p>Simulador de Cotización Internacional e Incoterms 2020</p>
+    </div>
+  </footer>
+
+  <!-- Lógica de Cotización -->
+  <script>
+    let baseValues = {
+      qty: 400,
+      unitCost: 85,
+      margin: 25,
+      origin: 1450,
+      freight: 2800,
+      insurance: 1.2,
+      dest: 3200
+    };
+
+    let cifDiscountPct = 0;
+
+    function syncIntl(param, rawVal) {
+      const val = Math.max(0, parseFloat(rawVal) || 0);
+      const inputEl = document.getElementById(param + 'Input');
+      const rangeEl = document.getElementById(param + 'Range');
+
+      if (inputEl && document.activeElement !== inputEl) inputEl.value = val;
+      if (rangeEl) rangeEl.value = Math.min(parseFloat(rangeEl.max), val);
+
+      updateAll();
+    }
+
+    function saveCurrentAsBase() {
+      baseValues = {
+        qty: parseFloat(document.getElementById('qtyInput').value) || 10,
+        unitCost: parseFloat(document.getElementById('unitCostInput').value) || 1,
+        margin: parseFloat(document.getElementById('marginInput').value) || 0,
+        origin: parseFloat(document.getElementById('originInput').value) || 0,
+        freight: parseFloat(document.getElementById('freightInput').value) || 0,
+        insurance: parseFloat(document.getElementById('insuranceInput').value) || 0,
+        dest: parseFloat(document.getElementById('destInput').value) || 0
+      };
+      cifDiscountPct = 0;
+      setScenarioState('base');
+      updateAll();
+      showToast('Valores guardados como Cotización Base.');
+    }
+
+    function loadBaseToInputs() {
+      cifDiscountPct = 0;
+      Object.keys(baseValues).forEach((key) => {
+        const inputEl = document.getElementById(key + 'Input');
+        const rangeEl = document.getElementById(key + 'Range');
+        if (inputEl) inputEl.value = baseValues[key];
+        if (rangeEl) rangeEl.value = Math.min(parseFloat(rangeEl.max), baseValues[key]);
+      });
+    }
+
+    function triggerShock(type) {
+      loadBaseToInputs();
+      setScenarioState(type);
+
+      if (type === 'freight30') {
+        const newFreight = Math.round(baseValues.freight * 1.3);
+        document.getElementById('freightInput').value = newFreight;
+        document.getElementById('freightRange').value = Math.min(15000, newFreight);
+        showToast('Contingencia aplicada: Flete marítimo subió +30%.');
+      } else if (type === 'discount8') {
+        cifDiscountPct = 8;
+        showToast('Contingencia aplicada: Importador solicita -8% sobre CIF.');
+      } else if (type === 'origin800') {
+        const newOrigin = Math.round(baseValues.origin + 800);
+        document.getElementById('originInput').value = newOrigin;
+        document.getElementById('originRange').value = Math.min(8000, newOrigin);
+        showToast('Contingencia aplicada: Sobrecosto en origen de +$800.');
+      } else {
+        showToast('Cotización Base restaurada.');
+      }
+
+      updateAll();
+    }
+
+    function setScenarioState(type) {
+      const badge = document.getElementById('headerScenarioBadge');
+      const alertBox = document.getElementById('shockAlertBox');
+      const titleEl = document.getElementById('shockAlertTitle');
+      const descEl = document.getElementById('shockAlertDesc');
+
+      if (type === 'base') {
+        badge.className = 'inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold bg-white/15 text-white border border-white/25';
+        badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-adex-green"></span> Cotización Base Activa';
+        alertBox.classList.add('hidden');
+      } else {
+        badge.className = 'shock-active inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-600 text-white border border-rose-300 shadow-sm';
+        alertBox.classList.remove('hidden');
+
+        if (type === 'freight30') {
+          badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-white"></span> Shock: Flete +30%';
+          titleEl.textContent = 'Alza Súbita de Flete Internacional (+30%)';
+          descEl.textContent = 'El flete marítimo se incrementó 30%. Observa cómo sube el precio unitario en CIF y DDP frente a FOB, donde el comprador asume el flete principal.';
+        } else if (type === 'discount8') {
+          badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-white"></span> Shock: Contraoferta -8% CIF';
+          titleEl.textContent = 'Contraoferta del Importador (-8% sobre CIF)';
+          descEl.textContent = 'El comprador exige un descuento del 8% en el precio CIF para cerrar orden. Verifica en la tarjeta CIF si tu utilidad neta sigue siendo atractiva o si debes ajustar volumen.';
+        } else if (type === 'origin800') {
+          badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-white"></span> Shock: Sobrecosto Origen +$800';
+          titleEl.textContent = 'Sobrecosto Aduanero / Portuario en Origen (+$800)';
+          descEl.textContent = 'Se sumaron $800 en gastos operativos antes del embarque. Evalúa aumentar el volumen por embarque para diluir el costo fijo por unidad.';
+        }
+      }
+    }
+
+    function updateAll() {
+      const qty = Math.max(1, parseFloat(document.getElementById('qtyInput').value) || 1);
+      const unitCost = parseFloat(document.getElementById('unitCostInput').value) || 0;
+      const marginPct = parseFloat(document.getElementById('marginInput').value) || 0;
+      const originCost = parseFloat(document.getElementById('originInput').value) || 0;
+      const freightCost = parseFloat(document.getElementById('freightInput').value) || 0;
+      const insPct = parseFloat(document.getElementById('insuranceInput').value) || 0;
+      const destCost = parseFloat(document.getElementById('destInput').value) || 0;
+
+      const goodsCost = qty * unitCost;
+      const targetProfit = goodsCost * (marginPct / 100);
+
+      // 1. EXW
+      const exwCost = goodsCost;
+      const exwPrice = exwCost + targetProfit;
+      const exwProfit = exwPrice - exwCost;
+      const exwRent = exwPrice > 0 ? (exwProfit / exwPrice) * 100 : 0;
+
+      // 2. FOB
+      const fobCost = exwCost + originCost;
+      const fobPrice = exwPrice + originCost;
+      const fobProfit = fobPrice - fobCost;
+      const fobRent = fobPrice > 0 ? (fobProfit / fobPrice) * 100 : 0;
+
+      // 3. CIF
+      const cfrPrice = fobPrice + freightCost;
+      const insuranceVal = cfrPrice * (insPct / 100);
+      const cifCost = fobCost + freightCost + insuranceVal;
+      const cifRawPrice = cfrPrice + insuranceVal;
+      const cifPrice = cifRawPrice * (1 - cifDiscountPct / 100);
+      const cifProfit = cifPrice - cifCost;
+      const cifRent = cifPrice > 0 ? (cifProfit / cifPrice) * 100 : 0;
+
+      // 4. DDP
+      const ddpCost = cifCost + destCost;
+      const ddpPrice = cifPrice + destCost;
+      const ddpProfit = ddpPrice - ddpCost;
+      const ddpRent = ddpPrice > 0 ? (ddpProfit / ddpPrice) * 100 : 0;
+
+      renderCard('exw', exwPrice, exwPrice / qty, exwProfit, exwRent);
+      renderCard('fob', fobPrice, fobPrice / qty, fobProfit, fobRent);
+      renderCard('cif', cifPrice, cifPrice / qty, cifProfit, cifRent);
+      renderCard('ddp', ddpPrice, ddpPrice / qty, ddpProfit, ddpRent);
+
+      const cifTag = document.getElementById('cifDiscountTag');
+      if (cifDiscountPct > 0) {
+        cifTag.textContent = `Con descuento -${cifDiscountPct}% aplicado`;
+        cifTag.className = 'text-[11px] font-bold text-rose-600';
+      } else {
+        cifTag.textContent = 'Incluye flete + seguro';
+        cifTag.className = 'text-[11px] font-semibold text-emerald-700';
+      }
+
+      const rows = [
+        { code: 'EXW', desc: 'En Fábrica / Planta', cost: exwCost, price: exwPrice, unit: exwPrice / qty, profit: exwProfit, rent: exwRent },
+        { code: 'FOB', desc: 'Franco a Bordo (Origen)', cost: fobCost, price: fobPrice, unit: fobPrice / qty, profit: fobProfit, rent: fobRent },
+        { code: 'CIF', desc: 'Costo, Seguro y Flete', cost: cifCost, price: cifPrice, unit: cifPrice / qty, profit: cifProfit, rent: cifRent },
+        { code: 'DDP', desc: 'Derechos Pagados (Destino)', cost: ddpCost, price: ddpPrice, unit: ddpPrice / qty, profit: ddpProfit, rent: ddpRent }
+      ];
+
+      document.getElementById('incotermTableBody').innerHTML = rows.map(r => {
+        const pColor = r.profit >= 0 ? 'text-emerald-700' : 'text-rose-600';
+        return `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="py-2.5 px-4">
+              <span class="font-bold text-adex-navy">${r.code}</span>
+              <span class="text-xs text-slate-500 block sm:inline sm:ml-1.5">${r.desc}</span>
+            </td>
+            <td class="py-2.5 px-4 text-right text-slate-600 font-medium">$${formatInt(r.cost)}</td>
+            <td class="py-2.5 px-4 text-right font-extrabold text-slate-900">$${formatInt(r.price)}</td>
+            <td class="py-2.5 px-4 text-right font-bold text-adex-blue">$${r.unit.toFixed(2)}</td>
+            <td class="py-2.5 px-4 text-right font-bold ${pColor}">$${formatInt(r.profit)} (${r.rent.toFixed(1)}%)</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderCard(prefix, total, unit, profit, rentPct) {
+      document.getElementById(prefix + 'Total').textContent = `$${formatInt(total)}`;
+      document.getElementById(prefix + 'Unit').textContent = `$${unit.toFixed(2)}`;
+
+      const profitEl = document.getElementById(prefix + 'Profit');
+      const badgeEl = document.getElementById(prefix + 'MarginBadge');
+
+      profitEl.textContent = `$${formatInt(profit)}`;
+      badgeEl.textContent = `${rentPct.toFixed(1)}% rent.`;
+
+      if (profit < 0) {
+        profitEl.className = 'text-rose-600 font-extrabold';
+        badgeEl.className = 'px-2 py-0.5 rounded-full font-bold bg-rose-100 text-rose-700';
+      } else if (rentPct < 10) {
+        profitEl.className = 'text-amber-700 font-bold';
+        badgeEl.className = 'px-2 py-0.5 rounded-full font-bold bg-amber-100 text-amber-800';
+      } else {
+        profitEl.className = 'text-emerald-700 font-bold';
+        badgeEl.className = 'px-2 py-0.5 rounded-full font-bold bg-emerald-50 text-emerald-700';
+      }
+    }
+
+    function formatInt(n) {
+      return Math.round(n).toLocaleString('en-US');
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMessage').textContent = msg;
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.remove('translate-y-2', 'opacity-0'), 10);
+
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        toast.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => toast.classList.add('hidden'), 300);
+      }, 3200);
+    }
+
+    function buildIntlExportText() {
+      const company = document.getElementById('expCompany').value.trim() || 'Empresa Exportadora';
+      const product = document.getElementById('expProduct').value.trim() || 'Producto';
+      const market = document.getElementById('expMarket').value.trim() || 'Destino';
+      const importer = document.getElementById('expImporter').value.trim() || 'Importador';
+      const qty = document.getElementById('qtyInput').value;
+      const chosen = document.getElementById('chosenIncoterm').value;
+      const vol = document.getElementById('minMaxVol').value.trim() || 'No especificado';
+      const payment = document.getElementById('paymentTerm').value;
+      const plan = document.getElementById('contingencyPlan').value.trim() || '(Sin acción registrada aún)';
+
+      return [
+        '====================================================',
+        'ADEX INSTITUTO — INTERNACIONALIZACIÓN DE EMPRESAS',
+        'COTIZACIÓN INTERNACIONAL Y CHECK-LIST (SESIÓN 13)',
+        '====================================================',
+        `Empresa Exportadora: ${company}`,
+        `Producto: ${product}`,
+        `Mercado / Ciudad Destino: ${market}`,
+        `Importador Objetivo: ${importer}`,
+        `Cantidad Simulada: ${qty} unidades`,
+        '',
+        '--- MATRIZ DE COTIZACIÓN INCOTERMS 2020 (USD) ---',
+        `• EXW: ${document.getElementById('exwTotal').textContent} (Unit: ${document.getElementById('exwUnit').textContent}) | Utilidad: ${document.getElementById('exwProfit').textContent}`,
+        `• FOB: ${document.getElementById('fobTotal').textContent} (Unit: ${document.getElementById('fobUnit').textContent}) | Utilidad: ${document.getElementById('fobProfit').textContent}`,
+        `• CIF: ${document.getElementById('cifTotal').textContent} (Unit: ${document.getElementById('cifUnit').textContent}) | Utilidad: ${document.getElementById('cifProfit').textContent}`,
+        `• DDP: ${document.getElementById('ddpTotal').textContent} (Unit: ${document.getElementById('ddpUnit').textContent}) | Utilidad: ${document.getElementById('ddpProfit').textContent}`,
+        '',
+        '--- CONDICIONES COMERCIALES Y CONTINGENCIA (60 DÍAS) ---',
+        `• Incoterm elegido: ${chosen}`,
+        `• Rango volumen ofertado: ${vol}`,
+        `• Forma de pago: ${payment}`,
+        `• Plan de contingencia: ${plan}`,
+        '===================================================='
+      ].join('\n');
+    }
+
+    function copyIntlSummary() {
+      const text = buildIntlExportText();
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Cotización y check-list copiados al portapapeles.');
+      } catch (e) {
+        showToast('Usa el botón Descargar Propuesta (.txt).');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function downloadIntlTxt() {
+      const text = buildIntlExportText();
+      const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'ADEX_Cotizacion_Incoterms2020.txt';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Propuesta descargada correctamente.');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      updateAll();
+    });
+  </script>
+</body>
+</html>
